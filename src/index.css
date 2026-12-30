@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn", "DM Sans", system-ui, sans-serif;
+  --font-es: "DM Sans", system-ui, sans-serif;
+  --font-display: "Fraunces", "Vazirmatn", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: "Vazirmatn", "DM Sans", system-ui, sans-serif;
+    background-color: #f6f7f9;
+    color: #111827;
+  }
+
+  .spanish-text {
+    font-family: "DM Sans", system-ui, sans-serif;
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: left;
+  }
+
+  .font-display-es {
+    font-family: "Fraunces", Georgia, serif;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Clean print layout for printable worksheets and lesson plans */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .print-page-break {
+    page-break-before: always;
+  }
+}

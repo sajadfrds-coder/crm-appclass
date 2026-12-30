@@ -1,0 +1,400 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "A Spanish learner profile and CRM/management record owned by a teacher.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the teacher who owns this student record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name of the learner.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "cefrLevel": {
+          "type": "string",
+          "description": "Current CEFR Spanish proficiency level.",
+          "enum": ["A1", "A2", "B1", "B2", "C1"]
+        },
+        "goal": {
+          "type": "string",
+          "description": "Primary learning goal (e.g. travel, DELE exam, conversation).",
+          "maxLength": 240
+        },
+        "notes": {
+          "type": "string",
+          "description": "Private teacher notes on strengths and recurring mistakes.",
+          "maxLength": 1000
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional phone, WhatsApp, or Telegram contact.",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional learner email address.",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "description": "Lifecycle status of the student.",
+          "enum": ["active", "trial", "paused", "graduated"]
+        },
+        "classType": {
+          "type": "string",
+          "description": "Format of enrollment.",
+          "enum": ["private", "group", "online"]
+        },
+        "schedule": {
+          "type": "string",
+          "description": "Weekly class schedule label.",
+          "maxLength": 120
+        },
+        "tuitionPerSession": {
+          "type": "number",
+          "description": "Standard tuition fee per session."
+        },
+        "sessionsBalance": {
+          "type": "number",
+          "description": "Remaining prepaid session credits."
+        },
+        "nextFollowUp": {
+          "type": "string",
+          "description": "Optional YYYY-MM-DD reminder date for teacher follow-up.",
+          "maxLength": 20
+        },
+        "source": {
+          "type": "string",
+          "description": "Acquisition channel (e.g. Instagram, Telegram, referral).",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student was last updated."
+        }
+      },
+      "required": ["ownerId", "name", "cefrLevel", "goal", "notes", "createdAt", "updatedAt"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Saved Spanish teaching artifact (lesson plan, worksheet, dialogue deck, or graded homework).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the teacher who created this teaching material.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Type of teaching artifact stored in the library.",
+          "enum": ["lesson_plan", "worksheet", "dialogue_deck", "grading"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Clear title for quick scanning in the teacher library.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "cefrLevel": {
+          "type": "string",
+          "description": "Target CEFR level for the artifact.",
+          "enum": ["A1", "A2", "B1", "B2", "C1"]
+        },
+        "topic": {
+          "type": "string",
+          "description": "Grammar, vocabulary, or scenario topic.",
+          "maxLength": 200
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise Persian summary for library previews.",
+          "maxLength": 600
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Optional reference to a student document owned by the same teacher.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Optional snapshot of the student name for quick display.",
+          "maxLength": 100
+        },
+        "score": {
+          "type": "number",
+          "description": "Optional overall rubric score (0 to 100) for graded submissions."
+        },
+        "content": {
+          "type": "object",
+          "description": "Structured native map containing the full generated teaching artifact."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the material was saved."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the material was last updated."
+        }
+      },
+      "required": ["ownerId", "kind", "title", "cefrLevel", "topic", "summary", "content", "createdAt", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Prospective Spanish learner tracked through the teacher's CRM enrollment pipeline.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the teacher owning this lead.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Lead display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "Phone, WhatsApp, or Telegram handle.",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional email address.",
+          "maxLength": 120
+        },
+        "targetLevel": {
+          "type": "string",
+          "description": "Estimated or target CEFR level.",
+          "enum": ["A1", "A2", "B1", "B2", "C1"]
+        },
+        "stage": {
+          "type": "string",
+          "description": "Current pipeline stage.",
+          "enum": ["new", "contacted", "placement", "trial", "enrolled", "lost"]
+        },
+        "source": {
+          "type": "string",
+          "description": "Channel where the inquiry arrived.",
+          "maxLength": 60
+        },
+        "interest": {
+          "type": "string",
+          "description": "Course interest or learning goal.",
+          "maxLength": 240
+        },
+        "nextFollowUp": {
+          "type": "string",
+          "description": "Optional YYYY-MM-DD follow-up date.",
+          "maxLength": 20
+        },
+        "expectedValue": {
+          "type": "number",
+          "description": "Estimated package or tuition value."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Private CRM notes and call logs.",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lead was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lead was last updated."
+        }
+      },
+      "required": ["ownerId", "name", "phone", "targetLevel", "stage", "source", "interest", "notes", "createdAt", "updatedAt"]
+    },
+    "ClassSession": {
+      "title": "ClassSession",
+      "description": "Attendance and session log entry for an enrolled student.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the teacher owning this session.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Referenced student document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Snapshot of student name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "sessionDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD session date.",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "durationMinutes": {
+          "type": "number",
+          "description": "Duration in minutes (15..240)."
+        },
+        "attendance": {
+          "type": "string",
+          "description": "Attendance state for the session.",
+          "enum": ["present", "absent", "excused", "scheduled"]
+        },
+        "topic": {
+          "type": "string",
+          "description": "Lesson topic covered.",
+          "maxLength": 200
+        },
+        "homeworkAssigned": {
+          "type": "string",
+          "description": "Optional homework assigned during session.",
+          "maxLength": 300
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional teacher observation.",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the session was logged."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the session was last updated."
+        }
+      },
+      "required": ["ownerId", "studentId", "studentName", "sessionDate", "durationMinutes", "attendance", "topic", "createdAt", "updatedAt"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Tuition payment and session credit ledger record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the teacher owning this payment.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Referenced student document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Snapshot of student name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "amount": {
+          "type": "number",
+          "description": "Payment amount."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency label.",
+          "enum": ["تومان", "EUR", "USD"]
+        },
+        "sessionsAdded": {
+          "type": "number",
+          "description": "Number of prepaid sessions granted by this payment."
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "YYYY-MM-DD payment date.",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "method": {
+          "type": "string",
+          "description": "Payment method.",
+          "enum": ["کارت‌به‌کارت", "نقدی", "آنلاین", "ارزی"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Payment settlement status.",
+          "enum": ["paid", "pending", "refunded"]
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional receipt/tracking note.",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the payment was recorded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the payment was last updated."
+        }
+      },
+      "required": ["ownerId", "studentId", "studentName", "amount", "currency", "sessionsAdded", "paymentDate", "method", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "Student" },
+      "description": "Private roster and CRM profile of Spanish students managed by each authenticated teacher."
+    },
+    "/materials/{materialId}": {
+      "schema": { "$ref": "Material" },
+      "description": "Saved library of generated lesson plans, printable worksheets, flashcard/dialogue decks, and graded student homework."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "Lead" },
+      "description": "Private CRM enrollment pipeline leads owned by each authenticated teacher."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "ClassSession" },
+      "description": "Private attendance and class session log records owned by each authenticated teacher."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "Payment" },
+      "description": "Private tuition payment ledger records owned by each authenticated teacher."
+    }
+  }
+}

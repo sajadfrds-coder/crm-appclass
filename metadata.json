@@ -1,0 +1,6 @@
+{
+  "name": "Taller Español — دستیار مدرس اسپانیایی",
+  "description": "میزکار جامع مدرس زبان اسپانیایی برای طراحی طرح درس، ساخت برگه تمرین و آزمون، تصحیح تکلیف زبان‌آموزان با توضیح فارسی، ساخت دیالوگ و فلش‌کارت صوتی و مدیریت کتابخانه آموزشی.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

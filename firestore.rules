@@ -1,0 +1,336 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCefr(level) {
+      return level in ['A1', 'A2', 'B1', 'B2', 'C1'];
+    }
+
+    function isValidKind(kind) {
+      return kind in ['lesson_plan', 'worksheet', 'dialogue_deck', 'grading'];
+    }
+
+    function isValidStudentStatus(status) {
+      return status in ['active', 'trial', 'paused', 'graduated'];
+    }
+
+    function isValidClassType(classType) {
+      return classType in ['private', 'group', 'online'];
+    }
+
+    function isValidLeadStage(stage) {
+      return stage in ['new', 'contacted', 'placement', 'trial', 'enrolled', 'lost'];
+    }
+
+    function isValidAttendance(state) {
+      return state in ['present', 'absent', 'excused', 'scheduled'];
+    }
+
+    function isValidCurrency(currency) {
+      return currency in ['تومان', 'EUR', 'USD'];
+    }
+
+    function isValidPaymentMethod(method) {
+      return method in ['کارت‌به‌کارت', 'نقدی', 'آنلاین', 'ارزی'];
+    }
+
+    function isValidPaymentStatus(status) {
+      return status in ['paid', 'pending', 'refunded'];
+    }
+
+    function isOwner(data) {
+      return isSignedIn() && data.ownerId == request.auth.uid;
+    }
+
+    function ownsStudent(studentId) {
+      return isValidId(studentId)
+        && exists(/databases/$(database)/documents/students/$(studentId))
+        && get(/databases/$(database)/documents/students/$(studentId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidStudent(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'cefrLevel', 'goal', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'cefrLevel', 'goal', 'notes',
+          'phone', 'email', 'status', 'classType', 'schedule',
+          'tuitionPerSession', 'sessionsBalance', 'nextFollowUp', 'source',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.cefrLevel is string && isValidCefr(data.cefrLevel)
+        && data.goal is string && data.goal.size() <= 240
+        && data.notes is string && data.notes.size() <= 1000
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+        && (!('status' in data) || (data.status is string && isValidStudentStatus(data.status)))
+        && (!('classType' in data) || (data.classType is string && isValidClassType(data.classType)))
+        && (!('schedule' in data) || (data.schedule is string && data.schedule.size() <= 120))
+        && (!('tuitionPerSession' in data) || (data.tuitionPerSession is number && data.tuitionPerSession >= 0 && data.tuitionPerSession <= 100000000))
+        && (!('sessionsBalance' in data) || (data.sessionsBalance is number && data.sessionsBalance >= -100 && data.sessionsBalance <= 500))
+        && (!('nextFollowUp' in data) || (data.nextFollowUp is string && data.nextFollowUp.size() <= 20))
+        && (!('source' in data) || (data.source is string && data.source.size() <= 60))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMaterial(data) {
+      return data.keys().hasAll(['ownerId', 'kind', 'title', 'cefrLevel', 'topic', 'summary', 'content', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'title', 'cefrLevel', 'topic', 'summary', 'studentId', 'studentName', 'score', 'content', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.kind is string && isValidKind(data.kind)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.cefrLevel is string && isValidCefr(data.cefrLevel)
+        && data.topic is string && data.topic.size() <= 200
+        && data.summary is string && data.summary.size() <= 600
+        && (!('studentId' in data) || (data.studentId is string && data.studentId.size() <= 128 && data.studentId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && (!('studentName' in data) || (data.studentName is string && data.studentName.size() <= 100))
+        && (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 100))
+        && data.content is map && data.content.keys().size() >= 1 && data.content.keys().size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function hasValidStudentRef(data) {
+      return !('studentId' in data)
+        || data.studentId == ''
+        || ownsStudent(data.studentId);
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'phone', 'targetLevel', 'stage', 'source', 'interest', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'phone', 'email', 'targetLevel', 'stage',
+          'source', 'interest', 'nextFollowUp', 'expectedValue', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() <= 40
+        && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+        && data.targetLevel is string && isValidCefr(data.targetLevel)
+        && data.stage is string && isValidLeadStage(data.stage)
+        && data.source is string && data.source.size() <= 60
+        && data.interest is string && data.interest.size() <= 240
+        && (!('nextFollowUp' in data) || (data.nextFollowUp is string && data.nextFollowUp.size() <= 20))
+        && (!('expectedValue' in data) || (data.expectedValue is number && data.expectedValue >= 0 && data.expectedValue <= 500000000))
+        && data.notes is string && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClassSession(data) {
+      return data.keys().hasAll(['ownerId', 'studentId', 'studentName', 'sessionDate', 'durationMinutes', 'attendance', 'topic', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'studentId', 'studentName', 'sessionDate', 'durationMinutes',
+          'attendance', 'topic', 'homeworkAssigned', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.studentId is string && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.sessionDate is string && data.sessionDate.size() >= 1 && data.sessionDate.size() <= 20
+        && data.durationMinutes is number && data.durationMinutes >= 15 && data.durationMinutes <= 240
+        && data.attendance is string && isValidAttendance(data.attendance)
+        && data.topic is string && data.topic.size() <= 200
+        && (!('homeworkAssigned' in data) || (data.homeworkAssigned is string && data.homeworkAssigned.size() <= 300))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['ownerId', 'studentId', 'studentName', 'amount', 'currency', 'sessionsAdded', 'paymentDate', 'method', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'studentId', 'studentName', 'amount', 'currency',
+          'sessionsAdded', 'paymentDate', 'method', 'status', 'note',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.studentId is string && isValidId(data.studentId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.amount is number && data.amount >= 0 && data.amount <= 500000000
+        && data.currency is string && isValidCurrency(data.currency)
+        && data.sessionsAdded is number && data.sessionsAdded >= 0 && data.sessionsAdded <= 200
+        && data.paymentDate is string && data.paymentDate.size() >= 1 && data.paymentDate.size() <= 20
+        && data.method is string && isValidPaymentMethod(data.method)
+        && data.status is string && isValidPaymentStatus(data.status)
+        && (!('note' in data) || (data.note is string && data.note.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /students/{studentId} ---
+    match /students/{studentId} {
+      allow get: if isSignedIn() && isValidId(studentId) && isOwner(existing());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && isOwner(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'cefrLevel', 'goal', 'notes',
+          'phone', 'email', 'status', 'classType', 'schedule',
+          'tuitionPerSession', 'sessionsBalance', 'nextFollowUp', 'source',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isValidId(studentId)
+        && isOwner(existing());
+    }
+
+    // --- Collection: /materials/{materialId} ---
+    match /materials/{materialId} {
+      allow get: if isSignedIn() && isValidId(materialId) && isOwner(existing());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(materialId)
+        && isValidMaterial(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasValidStudentRef(incoming());
+
+      allow update: if isVerified()
+        && isValidId(materialId)
+        && isValidMaterial(incoming())
+        && isOwner(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().kind == existing().kind
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'cefrLevel', 'topic', 'summary', 'studentId', 'studentName', 'score', 'content', 'updatedAt'])
+        && hasValidStudentRef(incoming());
+
+      allow delete: if isVerified()
+        && isValidId(materialId)
+        && isOwner(existing());
+    }
+
+    // --- Collection: /leads/{leadId} ---
+    match /leads/{leadId} {
+      allow get: if isSignedIn() && isValidId(leadId) && isOwner(existing());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && isOwner(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'phone', 'email', 'targetLevel', 'stage',
+          'source', 'interest', 'nextFollowUp', 'expectedValue', 'notes',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isValidId(leadId)
+        && isOwner(existing());
+    }
+
+    // --- Collection: /sessions/{sessionId} ---
+    match /sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && isOwner(existing());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(sessionId)
+        && isValidClassSession(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsStudent(incoming().studentId);
+
+      allow update: if isVerified()
+        && isValidId(sessionId)
+        && isValidClassSession(incoming())
+        && isOwner(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().studentId == existing().studentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'sessionDate', 'durationMinutes', 'attendance',
+          'topic', 'homeworkAssigned', 'notes', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isValidId(sessionId)
+        && isOwner(existing());
+    }
+
+    // --- Collection: /payments/{paymentId} ---
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && isOwner(existing());
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && ownsStudent(incoming().studentId);
+
+      allow update: if isVerified()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && isOwner(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().studentId == existing().studentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName', 'amount', 'currency', 'sessionsAdded',
+          'paymentDate', 'method', 'status', 'note', 'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isValidId(paymentId)
+        && isOwner(existing());
+    }
+  }
+}
